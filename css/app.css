@@ -186,3 +186,4 @@ input[type=date],select{height:54px}
 
 /* the look-around version */
 .warnbar.first{position:relative;z-index:3;margin-top:0;padding:11px clamp(18px,4vw,64px);background:#38485a}
+.desk3 .goin{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));min-width:64px;height:44px;padding:0 18px;border:0;border-radius:22px;background:rgba(30,38,51,.82);color:#fffdf8;font:inherit;font-size:1.05rem;cursor:pointer}

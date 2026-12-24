@@ -59,7 +59,7 @@ async function signIn(name, pw) {
   if (error) return /invalid/i.test(error.message) ? 'That name and password don’t match.' : plain(error);
   return (await enter()) ? '' : 'This sign-in isn’t part of the sketchbook.';
 }
-async function setDesk(form) { const { desk } = await import('./door.js'); document.body.classList.add('at-desk'); try { stage = await desk(main, { form, leave: f => leave.push(() => { stage = null; document.body.classList.remove('at-desk'); f(); }) }); return stage; } catch (e) { document.body.classList.remove('at-desk'); throw e; } }
+async function setDesk(form, hello) { const { desk } = await import('./door.js'); document.body.classList.add('at-desk'); try { stage = await desk(main, { form, hello, leave: f => leave.push(() => { stage = null; document.body.classList.remove('at-desk'); f(); }) }); if (!stage && !$('.desk3')) document.body.classList.remove('at-desk'); return stage; } catch (e) { document.body.classList.remove('at-desk'); throw e; } }
 let doors = 0;
 async function door() {
   const my = ++doors; /* if two things ask for the door at once, only the last one opens it */
@@ -88,7 +88,17 @@ async function arrive() {
     return home.gift(async () => { room = ''; await flood(tap, '#3d5a9c', () => go(true), '#7f97c9'); });
   }
   if (stage) return stage.through(1, in_);
+  /* Signed in already: the book still opens for him, every time. Not for anyone who has asked their device for less motion. */
+  if (!$('.door') && !still.matches) return intro(in_);
   if (!$('.door')) return go(true); room = null; await flood(tap, '#38485a', () => go(true), '#7f97c9');
+}
+/* Skip works from the first moment, even while the book is still loading. */
+async function intro(in_) {
+  let cut; const my = turn, skip = new Promise(ok => cut = ok), key = e => { if (!(e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab')) cut(); };
+  main.addEventListener('click', cut); addEventListener('keydown', key);
+  try { const s = await Promise.race([setDesk(false, S.me.name), skip.then(() => null)]); if (s && await s.play(in_, skip)) return; } catch (e) { console.warn('No intro:', e); } finally { main.removeEventListener('click', cut); removeEventListener('keydown', key); }
+  if (my !== turn) return; /* he has already gone somewhere */
+  await flood(null, '#38485a', () => { document.body.classList.remove('at-desk'); return in_(); }, '#7f97c9');
 }
 export function newPassword(first, done) {
   const d = sheet(`<h2>${first ? 'Choose your own password' : 'Change your password'}</h2>${first ? '<p>The one you just used was only to get you in. Three or four plain words make a good one.</p>' : ''}<form><label>New password<input name="a" type="password" autocomplete="new-password" minlength="8" required></label><label>Type it again<input name="b" type="password" autocomplete="new-password" required></label><p class="bad" role="alert"></p><button class="btn">Save it</button></form>`);
