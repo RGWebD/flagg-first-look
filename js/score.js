@@ -1,46 +1,6 @@
-/* Quiet music for the little films: a soft felt piano, a nylon guitar, and strings a long way back.
-   Four short original pieces, written out below. Each film gets one of them, in its own key. */
-const Q = { M: [0, 4, 7, 14], m: [0, 3, 7, 14], s: [0, 5, 7, 14], h: [0, 3, 6, 12], D: [0, 4, 7, 12], n: [0, 3, 7, 12], S: [0, 5, 7, 12] };
-/* bars: chord root and kind, and a bass note when it isn't the root. tune: [bar, beat, note, length], counted from the home note. */
-const PIECES = [
-  { beats: 4, bar: 3.5, home: 'm', lead: 'piano', roll: [0, 1, 2, 3, 4, 3, 2, 1], step: .5, bars: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M'], [0, 'm'], [8, 'M'], [5, 'm'], [7, 'D']],
-    tune: [[0, 1, 7, 1], [0, 2, 3, 2], [1, 0, 2, 1.5], [1, 1.5, 3, .5], [1, 2, 0, 2], [2, 0, 7, 2], [2, 2, 10, 1], [2, 3, 7, 1], [3, 0, 5, 3], [3, 3, 3, 1], [4, 0, 2, 1], [4, 1, 3, 1], [4, 2, 7, 2], [5, 0, 12, 3], [5, 3, 10, 1], [6, 0, 8, 2], [6, 2, 7, 1], [6, 3, 5, 1], [7, 0, 7, 2], [7, 2, 2, 2]] },
-  { beats: 3, bar: 2.9, home: 'm', lead: 'piano', roll: [0, 2, 3, 4, 3, 2], step: .5, bars: [[0, 'm'], [5, 'm'], [10, 'M'], [3, 'M'], [8, 'M'], [5, 'm'], [7, 'S'], [7, 'D']],
-    tune: [[0, 0, 7, 2], [0, 2, 8, 1], [1, 0, 8, 2], [1, 2, 7, 1], [2, 0, 5, 2], [2, 2, 7, 1], [3, 0, 3, 2], [3, 2, 5, 1], [4, 0, 7, 2], [4, 2, 3, 1], [5, 0, 5, 2], [5, 2, 3, 1], [6, 0, 2, 3], [7, 0, -1, 3]] },
-  { beats: 4, bar: 3.5, home: 'M', lead: 'guitar', roll: [0, 2, 3, 4, 2, 3, 4, 3], step: .5, bars: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [4, 'n'], [9, 'm'], [2, 'm'], [7, 's']],
-    tune: [[0, 1, 4, 1], [0, 2, 7, 2], [1, 0, 4, 3], [1, 3, 2, 1], [2, 0, 0, 1.5], [2, 1.5, 2, .5], [2, 2, 4, 2], [3, 0, 2, 4], [4, 1, 7, 1], [4, 2, 11, 2], [5, 0, 12, 2], [5, 2, 7, 2], [6, 0, 9, 1.5], [6, 1.5, 7, .5], [6, 2, 5, 2], [7, 0, 2, 4]] },
-  { beats: 6, bar: 3.1, home: 'm', lead: 'piano', roll: [0, 1, 2, 3, 2, 1], step: 1, bars: [[0, 'm'], [7, 'n', 10], [8, 'M'], [3, 'M', 7], [5, 'm'], [0, 'm', 3], [2, 'h'], [7, 'D']],
-    tune: [[0, 0, 7, 4], [0, 4, 12, 2], [1, 0, 10, 4], [1, 4, 7, 2], [2, 0, 8, 4], [2, 4, 12, 2], [3, 0, 7, 6], [4, 0, 8, 3], [4, 3, 7, 1], [4, 4, 5, 2], [5, 0, 7, 3], [5, 3, 5, 1], [5, 4, 3, 2], [6, 0, 5, 3], [6, 3, 3, 1], [6, 4, 2, 2], [7, 0, 2, 4], [7, 4, -1, 2]] },
-];
-const hz = m => 440 * 2 ** ((m - 69) / 12);
-
-export async function score(len, seed, voice, at, R) {
-  const sr = 44100, c = new OfflineAudioContext(2, Math.ceil(len * sr), sr), mus = c.createGain(), hall = c.createConvolver(), send = c.createGain(), air = c.createGain(); mus.connect(c.destination);
-  const ir = c.createBuffer(2, sr * 3.4, sr); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let z = 0; for (let i = 0; i < d.length; i++) { const q = i / d.length; z += (.5 - .38 * q) * ((R() * 2 - 1) - z); d[i] = z * Math.min(1, i / 900) * Math.exp(-q * 5.6); } } hall.buffer = ir; air.gain.value = .9; send.connect(hall); hall.connect(air); air.connect(mus);
-  const chan = (gain, pan, wet) => { const g = c.createGain(), p = c.createStereoPanner(), w = c.createGain(); g.gain.value = gain; p.pan.value = pan; w.gain.value = wet; g.connect(p); p.connect(mus); p.connect(w); w.connect(send); return g; }, low = chan(.5, -.16, .3), top = chan(.62, .1, .42), gtr = chan(.4, -.1, .36), far = chan(.11, 0, .8);
-
-  /* felt piano: two strings a hair apart, upper tones dying first, and the soft bump of the hammer */
-  const made = {}, piano = m => made['p' + m] ||= (() => { const n = Math.round(sr * (m < 55 ? 6 : 4.6)), b = c.createBuffer(1, n, sr), d = b.getChannelData(0), f0 = hz(m), B = .00022 * 2 ** ((m - 60) / 14), life = 2.9 * 2 ** ((60 - m) / 22);
-    for (let k = 1; k <= 11; k++) { const f = f0 * k * Math.sqrt(1 + B * k * k); if (f > 5200) break; const amp = Math.exp(-(k - 1) * .82) * (k === 2 ? 1.25 : 1) / (1 + (f / 2300) ** 2), tau = life / (1 + .42 * (k - 1)); for (const det of [-.22, .22]) { const w = 2 * Math.PI * f * 2 ** (det / 1200) / sr, C = 2 * Math.cos(w), ph = R() * .5; let a = Math.sin(ph - w), e = Math.sin(ph), g = amp * .5; const dk = Math.exp(-1 / (tau * sr)); for (let i = 0; i < n; i++) { d[i] += e * g; const x = C * e - a; a = e; e = x; g *= dk; } } }
-    let z = 0; for (let i = 0; i < n; i++) { if (i < 2600) { z += .045 * ((R() * 2 - 1) - z); d[i] += z * .55 * Math.exp(-i / 520); } d[i] *= Math.min(1, i / 300) * Math.min(1, (n - i) / 4000); } let pk = 0; for (const x of d) pk = Math.max(pk, Math.abs(x)); for (let i = 0; i < n; i++) d[i] /= pk; return b; })();
-  /* nylon guitar: noise going round a loop the length of the note */
-  const nylon = m => made['g' + m] ||= (() => { const n = Math.round(sr * 3.4), b = c.createBuffer(1, n, sr), d = b.getChannelData(0), P = sr / hz(m), D = Math.floor(P - .5), fr = P - .5 - D, L = new Float32Array(D + 2), N = L.length; let z = 0; for (let i = 0; i < N; i++) { z += .2 * ((R() * 2 - 1) - z); L[i] = z; } let mean = 0; for (const x of L) mean += x / N; for (let i = 0; i < N; i++) L[i] -= mean; let k = 0, last = 0, pk = 0; for (let i = 0; i < n; i++) { const a = L[(k + N - D) % N], q = L[(k + N - D - 1) % N], x = a + (q - a) * fr, y = (x + last) * .5 * .9985; last = x; L[k] = y; k = (k + 1) % N; d[i] = y * Math.min(1, i / 90) * Math.min(1, (n - i) / 4000); pk = Math.max(pk, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] /= pk; return b; })();
-  const note = (make, m, t, v, hold, to) => { t = Math.max(0, t); if (t >= len) return; const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); s.buffer = make(m); f.type = 'lowpass'; f.frequency.value = 900 + v * 3400; g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + hold); g.gain.setTargetAtTime(0, t + hold, .28); s.connect(f); f.connect(g); g.connect(to); s.start(t); s.stop(Math.min(len, t + hold + 1.8)); };
-  const strings = (m, t, d, v) => { t = Math.max(0, t); if (t >= len) return; const g = c.createGain(), f = c.createBiquadFilter(), end = Math.min(len, t + d + 1.6); f.type = 'lowpass'; f.frequency.value = 950; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 1.3); g.gain.setValueAtTime(v, Math.max(t + 1.3, t + d - .2)); g.gain.linearRampToValueAtTime(0, t + d + 1.5); f.connect(g); g.connect(far); for (const k of [-7, 0, 6]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = k; o.connect(f); o.start(t); o.stop(end); } };
-
-  /* The bars are fitted to the film, so the last chord arrives as his name comes up. */
-  const P = PIECES[seed % PIECES.length], key = 57 + [0, 2, -3, 4, -1][(seed >>> 3) % 5], home = len - 3, n = Math.max(2, Math.round(home / P.bar)), bar = home / n, beat = bar / P.beats, L = P.bars.length, which = k => k >= n - 2 ? L - (n - k) : k % (n > L ? L - 2 : L), hum = w => (R() - .5) * w;
-  const fold = (m, lo, hi) => { while (m < lo) m += 12; while (m > hi) m -= 12; return m; }, tilt = k => .72 + .28 * Math.sin(Math.PI * Math.min(1, (k + .6) / n));
-  for (let k = 0; k < n; k++) { const [r, q, under = r] = P.bars[which(k)], t = k * bar, root = fold(key + r, 50, 61), bass = fold(key + under, 36, 47), tones = [bass, ...Q[q].slice(1, 3).map(x => root + x), root + 12, root + Q[q][3]], g = tilt(k), body = P.lead === 'guitar' ? nylon : piano, to = P.lead === 'guitar' ? gtr : low;
-    if (P.lead === 'guitar') note(piano, bass, t, .34 * g, bar * .95, low);
-    P.roll.forEach((x, i) => { const w = i * P.step; if (k === n - 1 && w > P.beats * .7) return; note(body, tones[x], t + w * beat + hum(.022), (i ? .25 + hum(.07) : .46) * g, Math.max(beat, (P.beats - w) * beat * .97), to); });
-    if (k) for (const x of Q[q].slice(0, 3)) strings(fold(root + x, 55, 68), t - .5, bar + .4, .5 + .5 * g); }
-  /* the tune: a breath late, and quieter the second time around */
-  for (let k = 0; k < n; k++) for (const [b, w, m, d] of P.tune) if (b === which(k)) { const again = k >= L - 2 && k < n - 2, v = (.62 + hum(.08)) * tilt(k) * (d >= 2 ? 1 : .84) * (again ? .8 : 1); note(piano, key + 12 + m, k * bar + w * beat + .02 + hum(.02), v, d * beat * 1.05, top); }
-  /* home, rolled slowly from the bottom */
-  const H = P.home === 'M' ? [0, 7, 12, 16, 19, 26] : [0, 7, 12, 15, 19, 26]; H.forEach((x, i) => note(piano, fold(key, 40, 51) + x, home + i * .085, (i === 0 ? .42 : .3) - i * .012, 3, i > 3 ? top : low)); for (const x of H.slice(2, 5)) strings(fold(key + x, 55, 68), home - .4, 2.4, .7);
-
-  const G = mus.gain; G.setValueAtTime(.9, 0); if (voice) { G.setValueAtTime(.9, Math.max(0, at - .6)); G.linearRampToValueAtTime(.24, at); G.setValueAtTime(.24, Math.min(len, at + voice.duration)); G.linearRampToValueAtTime(.9, Math.min(len, at + voice.duration + 1)); const s = c.createBufferSource(); s.buffer = voice; let pk = 0; const d = voice.getChannelData(0); for (let i = 0; i < d.length; i += 7) pk = Math.max(pk, Math.abs(d[i])); const g = c.createGain(); g.gain.value = Math.min(4, .85 / Math.max(.05, pk)); s.connect(g); g.connect(c.destination); s.start(at); }
-  G.setValueAtTime(voice && at + voice.duration + 1 > len - 1.6 ? .5 : .9, len - 1.6); G.linearRampToValueAtTime(0, len - .05);
-  const out = await c.startRendering(); let pk = 0; for (let ch = 0; ch < 2; ch++) for (const x of out.getChannelData(ch)) pk = Math.max(pk, Math.abs(x)); const k = voice ? Math.min(1, .95 / pk) : Math.min(3, .82 / pk); for (let ch = 0; ch < 2; ch++) { const d = out.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= k; } return out;
+/* The sound for a little film: his own voice, when he has recorded one. There is no made-up music.
+   Real recordings he has the rights to can be mixed in under the voice here. */
+export async function score(len, voice, at) {
+  if (!voice) return null; const c = new OfflineAudioContext(2, Math.ceil(len * 44100), 44100), s = c.createBufferSource(), g = c.createGain(), d = voice.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i += 7) pk = Math.max(pk, Math.abs(d[i]));
+  s.buffer = voice; g.gain.value = Math.min(4, .85 / Math.max(.05, pk)); s.connect(g); g.connect(c.destination); s.start(at); return c.startRendering();
 }
