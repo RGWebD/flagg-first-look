@@ -82,6 +82,10 @@ export async function attach(itemId, file, say, max) {
   const row = must(await db.from('media').insert({ item_id: itemId, kind: p.kind, path, thumb: th, name: file.name || '', width: p.width || null, height: p.height || null, seconds: p.seconds || null, peaks: p.peaks || null, bytes: p.blob.size + (p.thumb?.size || 0), sort: (S.media.get(itemId) || []).length }).select().single());
   (S.media.get(itemId) || S.media.set(itemId, []).get(itemId)).push(row); await sign([path, th]); return { row, prep: p };
 }
+/* A small picture for something that arrived without one. */
+export async function addThumb(m, p) { let th = m.thumb; if (!th && m.kind === 'photo') { th = m.path.replace(/\.\w+$/, '-s.jpg'); await send(th, p.thumb); } Object.assign(m, must(await db.from('media').update({ thumb: th, width: p.width, height: p.height }).eq('id', m.id).select().single())); await sign([th]); }
+/* Asking the worker about his Instagram: status, start, check or stop. */
+export async function insta(what) { if (peek) return { ready: false }; const r = await fetch('/instagram/' + what, { method: 'POST', headers: { authorization: 'Bearer ' + await token() } }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'Instagram couldn’t be reached. Try again in a minute.'); return j; }
 export async function detach(m) { must(await db.from('media').delete().eq('id', m.id)); for (const p of [m.path, m.thumb].filter(Boolean)) await files(p, { method: 'DELETE' }).catch(e => console.warn(e)); S.media.set(m.item_id, S.media.get(m.item_id).filter(x => x.id !== m.id)); }
 export { kindOf, mb };
 
