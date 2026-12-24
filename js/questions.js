@@ -15,10 +15,15 @@ export const CHAPTERS = [
   { id: 'after', title: 'For later', art: 'Da8FawKvrMm', q: ['What do you hope we do with your paintings?', 'What do you want your grandkids, and theirs, to know about you?', 'What song should we play?', 'What tradition do you want us to keep, and which one are we allowed to drop?', 'What do you hope we forgive each other for?', 'When we miss you, what should we go and do?', 'What do you want us to know that you’ve never quite found the words for?', 'How would you like to be remembered?', 'When we open your sketchbooks years from now, what do you hope we notice?'] },
 ];
 CHAPTERS.forEach(c => c.q = c.q.map((q, n) => ({ id: `${c.id}-${n + 1}`, q, ch: c.id })));
-export const kidQuestions = () => S.questions.map(q => ({ id: 'kid-' + q.id, q: q.body, kid: q.asker, ch: 'kids' }));
+export const kidQuestions = () => S.questions.filter(q => !q.chapter).map(q => ({ id: 'kid-' + q.id, q: q.body, kid: q.asker, ch: 'kids' }));
 /* One chapter for each of them, that only they will ever read. */
 const HERE = ['DhMAW9Mh5I5', 'DXnHPmujzDU', 'DK53GzeJepC', 'DI6RNSixHak'];
 export const forEach = () => S.kids.map((k, n) => ({ id: 'for-' + k.id, title: 'For ' + k.name, kidId: k.id, name: k.name, art: HERE[n % HERE.length], q: [`What do you remember about the first time you held ${k.name}?`, `What did ${k.name} say as a child that nobody else would remember?`, `When did you first see ${k.name}’s personality shine through?`, `What small moment with ${k.name} would you paint?`, `When did ${k.name} surprise you with courage?`, `What would you say to ${k.name} on a day when nothing seems to go right?`].map((q, i) => ({ id: `for-${k.id}-${i + 1}`, q, ch: 'for-' + k.id, kidId: k.id, name: k.name })) }));
 export const KIDS = { id: 'kids', title: 'Questions from the kids', art: 'DZAeYgRhl6W' };
-export const chapters = () => { const k = kidQuestions(); return [...(k.length ? [{ ...KIDS, q: k }] : []), ...CHAPTERS.slice(0, 8), ...forEach(), ...CHAPTERS.slice(8)]; };
+/* Questions he adds himself sit at the end of whichever chapter he picks, or in a chapter of their own. */
+export const MINE = { id: 'mine', title: 'Questions of my own', art: 'DI6RNSixHak' };
+export const chapters = () => {
+  const k = kidQuestions(), base = [...CHAPTERS.slice(0, 8), ...forEach(), ...CHAPTERS.slice(8)], own = S.questions.filter(q => q.chapter), known = new Set(base.map(c => c.id)), mine = c => own.filter(q => c.id === 'mine' ? !known.has(q.chapter) : q.chapter === c.id).map(q => ({ id: 'kid-' + q.id, q: q.body, ch: c.id, own: q.id, ...(c.kidId ? { kidId: c.kidId, name: c.name } : {}) }));
+  const m = mine(MINE); return [...(k.length ? [{ ...KIDS, q: k }] : []), ...(m.length ? [{ ...MINE, q: m }] : []), ...base.map(c => { const x = mine(c); return x.length ? { ...c, q: [...c.q, ...x] } : c; })];
+};
 export const allQuestions = () => chapters().flatMap(c => c.q);

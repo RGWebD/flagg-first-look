@@ -19,7 +19,7 @@ function arc(box, list) {
 let look = { pig: null, q: '', fav: false };
 export async function paintings(main, sid) {
   const all = of('painting').filter(i => hasPic(i) || mediaOf(i).length).sort(newest), shelves = S.shelves.filter(s => s.kind === 'painting').sort((a, b) => a.sort - b.sort), sh = sid && shelf(sid), src0 = all.filter(i => hasPic(i) && (!sh || i.shelf_id === sid));
-  main.innerHTML = `<div class="head"><h1>${sh ? esc(sh.title) : 'Paintings'}</h1>${sh?.note ? `<p>${esc(sh.note)}</p>` : ''}<div class="row">${all.length ? `<a class="btn" href="#/walk${sid ? '/' + sid : ''}">Walk the gallery</a>` : ''}${S.keeper ? `<button class="btn quiet" data-new>${icon('plus')} Add paintings</button>` : ''}</div></div>
+  main.innerHTML = `<div class="head"><h1>${sh ? esc(sh.title) : 'Paintings'}</h1>${sh?.note ? `<p>${esc(sh.note)}</p>` : ''}<div class="row">${all.length ? `<a class="btn" href="#/walk${sid ? '/' + sid : ''}">${sh ? 'Walk this room' : 'Enter the museum'}</a>` : ''}${S.keeper ? `<button class="btn quiet" data-new>${icon('plus')} Add paintings</button>` : ''}</div></div>
   ${all.length ? `<div class="tabs"><a href="#/paintings" ${sid ? '' : 'aria-current="page"'}>Everything</a>${shelves.map(s => `<a href="#/paintings/shelf/${s.id}" ${s.id === sid ? 'aria-current="page"' : ''}>${esc(s.title)}</a>`).join('')}${S.keeper ? `<button data-shelf>${icon('plus', 17)} New collection</button>` : ''}${sh && S.keeper ? `<button data-edit>${icon('pen', 16)} Edit this one</button>` : ''}</div>
   <div class="box" role="group" aria-label="Find by color">${PIGMENTS.map(p => `<button type="button" style="--c:${p.hex}" data-p="${p.id}" aria-pressed="${look.pig === p.id}" aria-label="${p.name}" title="${p.name}"></button>`).join('')}</div><div class="row" style="margin-bottom:18px"><button type="button" class="link favs" data-fav aria-pressed="${look.fav}">${icon('heart', 18)} Favorites</button><div class="find">${icon('search')}<input type="search" placeholder="Venice, tugboat, 2019…" aria-label="Search paintings" value="${esc(look.q)}"></div></div>
   <p data-n role="status" style="color:var(--soft);margin:0 0 14px"></p><div class="wall"></div>` : `<div class="empty"><h2>The walls are ready</h2><p>${S.keeper ? 'Add a photo of a painting and it will hang here.' : 'Nothing has been shared here yet.'}</p></div>`}`;
@@ -75,13 +75,7 @@ export async function openEasel(list, at, from) {
   if (from && !still.matches) { const a = from.getBoundingClientRect(), l = $('.leaf', d), b = l.getBoundingClientRect(); l.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.25,.75,.2,1)' }); }
 }
 
-/* ---------- walk through his own museum ---------- */
-export async function walk(main, sid) {
-  const sh = sid && shelf(sid); let list = of('painting').filter(i => hasPic(i) && (!sid || i.shelf_id === sid)).sort(newest); if (!sid) { const f = list.filter(i => i.favorite); list = f.length >= 8 ? f : list; } list = list.slice(0, 80);
-  if (!list.length) { location.hash = '#/paintings'; return; } document.body.style.overflow = 'hidden';
-  main.innerHTML = `<section class="walk"><canvas tabindex="0" aria-label="A gallery you can walk through. Arrow keys move and turn."></canvas><div class="ov"><a class="btn" href="#/paintings${sid ? '/shelf/' + sid : ''}">Leave the gallery</a></div><p class="tip" role="status">${matchMedia('(hover:hover)').matches ? 'Scroll or press the arrow keys to walk. Drag to look around. Click a painting to step up to it.' : 'Drag up to walk, sideways to look around. Tap a painting to step up to it.'}</p><button class="btn near" hidden>Turn it over</button><div class="ld">Turning on the lights…</div></section>`;
-  try { const { hall } = await import('./gallery3d.js'); const stop = await hall($('.walk', main), list, { title: sh?.title || 'Flagg', open: n => openEasel(list, n) }); onLeave(stop); const ld = $('.ld', main); ld.style.opacity = 0; setTimeout(() => ld.remove(), 900); } catch (e) { console.warn(e); toast('This device can’t open the 3D gallery.'); location.hash = '#/paintings'; }
-}
+export { walk } from './museum.js';
 
 /* ---------- scratch paper ---------- */
 const PANS = ['#3d5a9c', '#3b8fa8', '#5b7a34', '#d8a02c', '#c96a2b', '#8f3f25', '#a52f4a', '#6c5a94', '#38485a'];

@@ -1,5 +1,5 @@
 /* Little films the sketchbook makes by itself. The same drawing code plays them on screen and renders the video he can share,
-   so what he previews is exactly what people get. The only sound is his own voice, if he recorded one. */
+   so what he previews is exactly what people get. The music is by Rusted Music Studio, and the credit has to stay on the last card. */
 import { $, $$, S, esc, el, wait, toast, busy, plain, icon, of, hasPic, thumb, full, mediaOf, day, today, when, newest, shelf, sign, url, saveItem, attach } from './core.js';
 import { onLeave } from './app.js'; import { loadImage, still } from './water.js'; import { PIGMENTS } from './color.js';
 const FPS = 30, rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, hash = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
@@ -42,7 +42,7 @@ export class Film {
     this.sound = null; let vb = null; const Ctx = window.OfflineAudioContext; if (this.voice) { await sign([this.voice.path]); const b = await (await fetch(url(this.voice.path))).arrayBuffer(); vb = await new Ctx(1, 1, 44100).decodeAudioData(b); }
     this.each = Math.max(3, vb ? (vb.duration + 1.2) / S0.length : 0); this.head = 3; this.tail = 3; this.total = this.head + S0.length * this.each + this.tail; this.scenes = S0; this.fps = FPS;
     for (const s of S0) { s.map = wet(R); s.dx = R() - .5; s.dy = R() - .5; s.z = R() > .5 ? 1 : -1; s.rot = [R() - .5, R() - .5, R() - .5]; for (const p of s.p) { const a = p.im.width / p.im.height, B = s.t === 'page' ? [Math.max(w, h * a) * 1.09, 0] : s.t === 'table' ? [w * (w < h ? .72 : .36), h * (w < h ? .34 : .66)] : [w * .88, h * .78]; let W = B[0], H = W / a; if (s.t !== 'page' && H > B[1]) { H = B[1]; W = H * a; } p.c = mk(Math.round(W), Math.round(H)); const g = p.c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p.im, 0, 0, p.c.width, p.c.height); if (s.t !== 'table') p.s = sketch(p.c); p.im = null; await wait(0); } }
-    this.mask = mk(MW, MH); this.tmp = mk(4, 4); this.grain = await loadImage('art/tex/grain.webp').catch(() => null); this.stroke = await loadImage('art/tex/stroke.webp').catch(() => null); if (Ctx) this.sound = await (await import('./score.js')).score(this.total, vb, this.head * .7).catch(e => (console.warn(e), null)); return this;
+    this.mask = mk(MW, MH); this.tmp = mk(4, 4); this.grain = await loadImage('art/tex/grain.webp').catch(() => null); this.stroke = await loadImage('art/tex/stroke.webp').catch(() => null); if (Ctx) this.sound = await (await import('./score.js')).score(this.total, this.seed, vb, this.head * .7).catch(e => (console.warn(e), null)); return this;
   }
   /* picture revealed through the wet map */
   wash(g, src, x, y, map, p, soft, edge) { if (p <= 0) return; if (p >= 1) { g.drawImage(src, x, y); return; } const m = this.mask.getContext('2d'), id = this.mid ||= m.createImageData(MW, MH), q = p * (1 + soft); for (let i = 0; i < map.length; i++) id.data[i * 4 + 3] = 255 * ease((q - map[i]) / soft); m.putImageData(id, 0, 0); const T = this.tmp; if (T.width !== src.width || T.height !== src.height) { T.width = src.width; T.height = src.height; } const t = T.getContext('2d'); t.globalCompositeOperation = 'copy'; t.imageSmoothingQuality = 'high'; t.drawImage(this.mask, 0, 0, T.width, T.height); t.globalCompositeOperation = 'source-in'; t.drawImage(src, 0, 0); g.drawImage(T, x, y);
@@ -58,7 +58,7 @@ export class Film {
   frame(g, t) { const { w, h } = this; g.save(); g.globalAlpha = 1; this.paper(g); const F = .4, T = this.total;
     if (t < this.head + F) { g.save(); g.globalAlpha = 1 - ease((t - this.head) / F); this.words(g, this.r.title, h * .47, w < h ? 104 : 112, t, this.r.color, 'Christopher Flagg'); g.restore(); }
     this.scenes.forEach((s, k) => { const a = this.head + k * this.each, d = t - a; if (d < 0 || d > this.each + F) return; g.save(); g.globalAlpha = 1 - ease((d - this.each) / F); this.scene(g, s, d); g.restore(); });
-    const e = t - (T - this.tail); if (e > 0) { g.save(); g.globalAlpha = 1 - ease((e - this.tail + .5) / .5); this.words(g, 'Christopher Flagg', h * .47, w < h ? 84 : 96, e, this.r.color); g.restore(); } g.restore(); }
+    const e = t - (T - this.tail); if (e > 0) { g.save(); g.globalAlpha = 1 - ease((e - this.tail + .5) / .5); this.words(g, 'Christopher Flagg', h * .47, w < h ? 84 : 96, e, this.r.color); g.globalAlpha *= ease((e - .8) / .5); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#56606f'; g.font = '400 23px "Alegreya Sans"'; g.fillText('Music by Rusted Music Studio, CC BY 4.0', w / 2, h * .94); g.restore(); } g.restore(); }
 }
 
 /* ---------- a real video file ---------- */
@@ -70,7 +70,7 @@ export async function render(film, say, stopped = () => false) {
 
 /* ---------- the pages ---------- */
 export async function reels(main) {
-  const l = ideas(); main.innerHTML = `<div class="head"><h1>Little films</h1><p>${S.keeper ? 'The sketchbook makes these from what you’ve kept, with new mixes every day. Play one, and share it if you like it.' : 'Made from the sketchbook, with new mixes every day.'}</p></div>${l.length ? `<div class="reels">${l.map(card).join('')}</div>` : '<div class="empty"><h2>Not enough pictures yet</h2><p>Add a few more and films will start appearing here.</p></div>'}`;
+  const l = ideas(); main.innerHTML = `<div class="head"><h1>Little films</h1><p>${S.keeper ? 'The sketchbook makes these from what you’ve kept, with new mixes every day. Play one, and share it if you like it.' : 'Made from the sketchbook, with new mixes every day.'}</p></div>${l.length ? `<div class="reels">${l.map(card).join('')}</div>` : '<div class="empty"><h2>Not enough pictures yet</h2><p>Add a few more and films will start appearing here.</p></div>'}<p class="thanks">Music by <a href="https://rustedstudio.itch.io/free-music-ambient-lofi-jazz-mp3-midi" target="_blank" rel="noopener">Rusted Music Studio</a>, shortened, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`;
 }
 export async function reel(main, id) {
   const r = ideas().find(x => x.id === id); if (!r) { location.hash = '#/films'; return; } const drop = new Set(), voices = r.list.flatMap(i => mediaOf(i).filter(m => m.kind === 'audio').map(m => ({ ...m, from: i }))); let tall = innerWidth < innerHeight, voice = voices.find(v => v.from.reach !== 'me') || null, film, raf, t0 = 0, at = 0, on = false, node, ac, alive = true, mute = false, file = null, run = 0;
