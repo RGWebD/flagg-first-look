@@ -21,7 +21,7 @@ export function lookAs(k) {
   const mine = S.items, me = S.me; S.waiting = mine.filter(i => i.kind === 'letter' && (i.kid_id === k.id || i.everyone) && !theirs(i, k.id)); Object.assign(S, { items: mine.filter(i => theirs(i, k.id)), keeper: false, as: k, me: { ...me, role: 'kid', kid_id: k.id, name: k.name, prefs: {} }, realShelves: S.shelves }); S.shelves = S.shelves.filter(s => S.items.some(i => i.shelf_id === s.id));
   const b = el(`<div class="lookbar" role="status"><span>This is what ${esc(k.name)} sees today.</span><button type="button" class="btn">Back to yours</button></div>`); document.body.append(b); $('button', b).onclick = () => { b.remove(); Object.assign(S, { items: mine, me, keeper: true, as: null, waiting: null, shelves: S.realShelves }); location.hash === '#/kids/' + k.id ? go(true) : location.hash = '#/kids/' + k.id; }; room = null; location.hash === '#/' ? go() : location.hash = '#/';
 }
-async function signOut() { if (S.as) return toast('Go back to yours first.'); closeSheet(); await db.auth.signOut(); S.me = null; location.hash = ''; door(); }
+async function signOut() { if (S.as) return toast('Go back to yours first.'); closeSheet(); await db.auth.signOut(); S.me = null; history.replaceState(null, '', location.pathname); door(); }
 
 const ROUTES = [
   [/^$/, '', home.studio], [/^paintings(?:\/shelf\/([\w-]+))?$/, 'paintings', art.paintings], [/^walk(?:\/([\w-]+))?$/, 'paintings', art.walk], [/^photos$/, 'photos', life.photos], [/^photos\/([\w-]+)$/, 'photos', life.album],
@@ -60,11 +60,11 @@ async function signIn(name, pw) {
   return (await enter()) ? '' : 'This sign-in isn’t part of the sketchbook.';
 }
 async function setDesk(form) { const { desk } = await import('./door.js'); document.body.classList.add('at-desk'); try { stage = await desk(main, { form, leave: f => leave.push(() => { stage = null; document.body.classList.remove('at-desk'); f(); }) }); return stage; } catch (e) { document.body.classList.remove('at-desk'); throw e; } }
-/* The look-around version has nothing to sign in to, so the book just opens. */
-const noSignIn = f => { f.classList.add('peek'); f.who.value = 'Chris Flagg'; f.who.readOnly = true; f.who.tabIndex = -1; f.pw.required = false; f.pw.disabled = true; f.pw.closest('label').hidden = true; const eye = $('.eye,[data-show]', f); if (eye) eye.hidden = true; };
+let doors = 0;
 async function door() {
+  const my = ++doors; /* if two things ask for the door at once, only the last one opens it */
   leave.splice(0).forEach(f => f()); chrome(); room = null; document.title = 'The Flagg Sketchbook';
-  try { const s = await setDesk(true); if (s) { if (peek) noSignIn($('form', s.root)); s.onsubmit(async (n, p) => { const bad = await signIn(n, p); if (!bad) arrive().catch(e => { console.error(e); go(true); }); return bad; }); return; } } catch (e) { console.warn('Plain door:', e); } plainDoor();
+  try { const s = await setDesk(true); if (my !== doors) return; if (s) { s.onsubmit(async (n, p) => { const bad = await signIn(n, p); if (!bad) arrive().catch(e => { console.error(e); go(true); }); return bad; }); return; } } catch (e) { console.warn('Plain door:', e); } if (my === doors) plainDoor();
 }
 /* For the rare browser that can't draw the book. */
 function plainDoor() {
@@ -74,7 +74,6 @@ function plainDoor() {
   const f = $('form', main), w = new InkWash($('canvas', main), { feather: .16, focus: wide ? [.94, .5] : [.5, .4], grow: wide ? .98 : 1 }); leave.push(() => w.free()); if (w.dead) { $('.door', main).classList.add('flat'); $('.door', main).style.setProperty('--art', `url(../art/${pick}.webp)`); }
   w.brush($('.door', main), .06); w.load(`art/${pick}.webp`).then(async () => { w.draw(1.7, 0); await wait(1500); for (const [x, y, r] of wide ? [[.72, .32, .05], [.8, .62, .06], [.63, .55, .04]] : [[.5, .2, .06], [.6, .4, .06]]) { w.drop(x, y, r); await wait(650); } }).catch(() => { });
   $('[data-show]', f).onclick = e => { const p = f.pw, on = p.type === 'password'; p.type = on ? 'text' : 'password'; e.target.textContent = on ? 'Hide password' : 'Show password'; };
-  if (peek) noSignIn(f);
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('.btn', f), bad = $('.bad', f); bad.textContent = ''; b.disabled = true; b.textContent = 'Opening…'; const msg = await signIn(f.who.value, f.pw.value); if (msg) { bad.textContent = msg; b.disabled = false; b.textContent = 'Open the sketchbook'; return; } w.draw(1.7, 1.5); await wait(still.matches ? 0 : 1300); await arrive();
   };

@@ -185,4 +185,4 @@ input[type=date],select{height:54px}
 @media(max-width:860px){.picks .env{aspect-ratio:1.16}.picks .env::before{inset:0 0 54% 0}.picks .env .wax{top:calc(46% - 19px)}}
 
 /* the look-around version */
-.peek [hidden]{display:none!important}.peek .line:not(.pw) span,.peek .line:not(.pw) i{display:none}.peek .line:not(.pw) input{cursor:default}.warnbar.first{position:relative;z-index:3;margin-top:0;padding:11px clamp(18px,4vw,64px);background:#38485a}
+.warnbar.first{position:relative;z-index:3;margin-top:0;padding:11px clamp(18px,4vw,64px);background:#38485a}

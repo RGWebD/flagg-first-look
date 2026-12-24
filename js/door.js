@@ -1,5 +1,5 @@
 /* The way in: his own title page, "Journal & Sketchbook for ...", in his handwriting, with real form fields lying on the paper. */
-import { $, $$, el, esc, icon, wait, peek } from './core.js';
+import { $, $$, el, esc, icon, wait } from './core.js';
 import { InkWash, still, flood } from './water.js';
 const INK = '#2d3088', LIVE = ['DhQYExWudce', 'DY-s3C0v52w', 'CmUnzjOPMIx', 'DWeBIrLFdfX'];
 const SPREADS = ['DhMAW9Mh5I5', 'DV9t_xojxlr', 'C7sS3deP_hd', 'DHROq42vwQx', 'DI6RNSixHak', 'C9aNAZaRHSn', 'DYnu5NzxQgG'], LOOSE = ['Da8FawKvrMm', 'CqJvp9_L1Az', 'DMrBh2Gv6nr', 'CQ52rY5Lqbq', 'CK9bR45ni9A', 'BctOpfplSiV'];
@@ -34,7 +34,7 @@ export async function desk(main, { form = true, leave }) {
   /* his handwriting, written on as the page is uncovered */
   const T = dye(jt, INK), F = dye(jf, INK); let wrote = 0, extra = null; const steady = (x, X, Y, w) => { x.strokeStyle = INK; x.globalAlpha = .75; x.lineWidth = b.PW / 420; x.beginPath(); for (let i = 0; i <= 40; i++) { const q = i / 40; x[i ? 'lineTo' : 'moveTo'](X + w * q, Y + Math.sin(q * 5 + Y) * b.PH / 620 + Math.sin(q * 17) * b.PH / 1500); } x.stroke(); x.globalAlpha = 1; };
   const base = document.createElement('canvas'); base.width = b.PW; base.height = b.PH; b.title((x, w, h) => base.getContext('2d').drawImage(x.canvas, 0, 0));
-  const write = k => { if (!form) return; wrote = k; b.title((x, w, h) => { x.drawImage(base, 0, 0); const put = (i, [X, Y, S], q) => { q = Math.max(0, Math.min(1, q)); if (!q) return; const iw = i.width * q; x.drawImage(i, 0, 0, iw, i.height, X * w, Y * h, S * w * q, S * w * i.height / i.width); }; put(T, P.title, k * 1.7); put(F, P.for, (k - .58) * 5); if (k > .7) for (const l of peek ? [P.name] : [P.name, P.pw]) steady(x, l[0] * w, (l[1] + l[3]) * h, l[2] * w * Math.min(1, (k - .7) * 3.4)); extra?.(x, w, h); }); };
+  const write = k => { if (!form) return; wrote = k; b.title((x, w, h) => { x.drawImage(base, 0, 0); const put = (i, [X, Y, S], q) => { q = Math.max(0, Math.min(1, q)); if (!q) return; const iw = i.width * q; x.drawImage(i, 0, 0, iw, i.height, X * w, Y * h, S * w * q, S * w * i.height / i.width); }; put(T, P.title, k * 1.7); put(F, P.for, (k - .58) * 5); if (k > .7) for (const l of [P.name, P.pw]) steady(x, l[0] * w, (l[1] + l[3]) * h, l[2] * w * Math.min(1, (k - .7) * 3.4)); extra?.(x, w, h); }); };
   write(calm ? 1 : 0); root.classList.add('lit');
   const ink = () => new Promise(ok => { if (calm || !form) { write(1); return ok(); } let t0; const go = t => { t0 ??= t; const k = Math.min(1, (t - t0) / 1500); write(k); k < 1 && root.isConnected ? requestAnimationFrame(go) : ok(); }; requestAnimationFrame(go); });
   const show = () => { shown = true; lay(); root.classList.add('ready'); };
