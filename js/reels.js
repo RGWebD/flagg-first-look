@@ -1,5 +1,5 @@
 /* Little films the sketchbook makes by itself. The same drawing code plays them on screen and renders the video he can share,
-   so what he previews is exactly what people get. The music is by Rusted Music Studio, and the credit has to stay on the last card. */
+   so what he previews is exactly what people get. The music is by AlkaKrab, credited on the last card. */
 import { $, $$, S, esc, el, wait, toast, busy, plain, icon, of, hasPic, thumb, full, mediaOf, day, today, when, newest, shelf, sign, url, saveItem, attach } from './core.js';
 import { onLeave } from './app.js'; import { loadImage, still } from './water.js'; import { PIGMENTS } from './color.js';
 const FPS = 30, rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, hash = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
@@ -58,7 +58,7 @@ export class Film {
   frame(g, t) { const { w, h } = this; g.save(); g.globalAlpha = 1; this.paper(g); const F = .4, T = this.total;
     if (t < this.head + F) { g.save(); g.globalAlpha = 1 - ease((t - this.head) / F); this.words(g, this.r.title, h * .47, w < h ? 104 : 112, t, this.r.color, 'Christopher Flagg'); g.restore(); }
     this.scenes.forEach((s, k) => { const a = this.head + k * this.each, d = t - a; if (d < 0 || d > this.each + F) return; g.save(); g.globalAlpha = 1 - ease((d - this.each) / F); this.scene(g, s, d); g.restore(); });
-    const e = t - (T - this.tail); if (e > 0) { g.save(); g.globalAlpha = 1 - ease((e - this.tail + .5) / .5); this.words(g, 'Christopher Flagg', h * .47, w < h ? 84 : 96, e, this.r.color); g.globalAlpha *= ease((e - .8) / .5); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#56606f'; g.font = '400 23px "Alegreya Sans"'; g.fillText('Music by Rusted Music Studio, CC BY 4.0', w / 2, h * .94); g.restore(); } g.restore(); }
+    const e = t - (T - this.tail); if (e > 0) { g.save(); g.globalAlpha = 1 - ease((e - this.tail + .5) / .5); this.words(g, 'Christopher Flagg', h * .47, w < h ? 84 : 96, e, this.r.color); g.globalAlpha *= ease((e - .8) / .5); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#56606f'; g.font = '400 23px "Alegreya Sans"'; g.fillText('Piano by AlkaKrab', w / 2, h * .94); g.restore(); } g.restore(); }
 }
 
 /* ---------- a real video file ---------- */
@@ -70,7 +70,7 @@ export async function render(film, say, stopped = () => false) {
 
 /* ---------- the pages ---------- */
 export async function reels(main) {
-  const l = ideas(); main.innerHTML = `<div class="head"><h1>Little films</h1><p>${S.keeper ? 'The sketchbook makes these from what you’ve kept, with new mixes every day. Play one, and share it if you like it.' : 'Made from the sketchbook, with new mixes every day.'}</p></div>${l.length ? `<div class="reels">${l.map(card).join('')}</div>` : '<div class="empty"><h2>Not enough pictures yet</h2><p>Add a few more and films will start appearing here.</p></div>'}<p class="thanks">Music by <a href="https://rustedstudio.itch.io/free-music-ambient-lofi-jazz-mp3-midi" target="_blank" rel="noopener">Rusted Music Studio</a>, shortened, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`;
+  const l = ideas(); main.innerHTML = `<div class="head"><h1>Little films</h1><p>${S.keeper ? 'The sketchbook makes these from what you’ve kept, with new mixes every day. Play one, and share it if you like it.' : 'Made from the sketchbook, with new mixes every day.'}</p></div>${l.length ? `<div class="reels">${l.map(card).join('')}</div>` : '<div class="empty"><h2>Not enough pictures yet</h2><p>Add a few more and films will start appearing here.</p></div>'}<p class="thanks">Piano by <a href="https://alkakrab.itch.io/piano-instrumental" target="_blank" rel="noopener">AlkaKrab</a>.</p>`;
 }
 export async function reel(main, id) {
   const r = ideas().find(x => x.id === id); if (!r) { location.hash = '#/films'; return; } const drop = new Set(), voices = r.list.flatMap(i => mediaOf(i).filter(m => m.kind === 'audio').map(m => ({ ...m, from: i }))); let tall = innerWidth < innerHeight, voice = voices.find(v => v.from.reach !== 'me') || null, film, raf, t0 = 0, at = 0, on = false, node, ac, alive = true, mute = false, file = null, run = 0;
